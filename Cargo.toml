@@ -1,0 +1,15 @@
+[package]
+name = "cc2obsidian"
+version = "0.1.0"
+edition = "2021"
+description = "Convert Claude Code sessions to Obsidian notes"
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+inquire = "0.7"
+dirs = "6"
+regex = "1"
+base64 = "0.22"
