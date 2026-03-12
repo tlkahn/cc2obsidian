@@ -39,9 +39,9 @@ pub fn slugify(s: &str) -> String {
         }
     }
     let trimmed = result.trim_matches('-');
-    if trimmed.len() > 60 {
+    if trimmed.chars().count() > 60 {
         // Find a clean break point
-        let truncated = &trimmed[..60];
+        let truncated: String = trimmed.chars().take(60).collect();
         truncated.trim_end_matches('-').to_string()
     } else {
         trimmed.to_string()
@@ -50,12 +50,12 @@ pub fn slugify(s: &str) -> String {
 
 /// Truncate a line to max_chars, appending a source reference.
 pub fn truncate_line(line: &str, max_chars: usize, file: &str, row: usize, col: usize) -> String {
-    if line.len() <= max_chars {
+    if line.chars().count() <= max_chars {
         line.to_string()
     } else {
+        let truncated: String = line.chars().take(max_chars).collect();
         format!(
-            "{}... (truncated — see {file}:{row}:{col})",
-            &line[..max_chars]
+            "{truncated}... (truncated — see {file}:{row}:{col})",
         )
     }
 }
@@ -103,7 +103,10 @@ mod tests {
         assert_eq!(slugify(""), "");
         // Max 60 chars
         let long = "a".repeat(80);
-        assert!(slugify(&long).len() <= 60);
+        assert!(slugify(&long).chars().count() <= 60);
+        // Unicode: CJK chars are alphanumeric, should not panic
+        let cjk = "社字的解释".repeat(20);
+        assert!(slugify(&cjk).chars().count() <= 60);
     }
 
     #[test]
@@ -116,6 +119,11 @@ mod tests {
         let result = truncate_line(&long, 500, "file.rs", 10, 5);
         assert!(result.contains("... (truncated — see file.rs:10:5)"));
         assert!(result.starts_with(&"x".repeat(500)));
+        // Unicode: Devanagari chars (3 bytes each), should not panic
+        let devanagari = "देवनागरी".repeat(100);
+        let result = truncate_line(&devanagari, 20, "file.rs", 1, 0);
+        assert_eq!(result.chars().take_while(|&c| c != '.').count(), 20);
+        assert!(result.contains("... (truncated"));
     }
 
     #[test]

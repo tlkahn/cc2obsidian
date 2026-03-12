@@ -56,10 +56,10 @@ pub fn render_session(session: &Session, article_name: &str, vault_dir: &Path) -
             })
         })
         .unwrap_or("Session");
-    let title_truncated = if title.len() > 80 {
-        &title[..80]
+    let title_truncated: String = if title.chars().count() > 80 {
+        title.chars().take(80).collect()
     } else {
-        title
+        title.to_string()
     };
     // Escape quotes in title for YAML
     let title_escaped = title_truncated.replace('"', r#"\""#);
@@ -355,6 +355,30 @@ mod tests {
         assert!(md.contains("project: \"/home/user/project\""));
         assert!(md.contains("git_branch: \"main\""));
         assert!(md.contains("---\n\n"));
+    }
+
+    #[test]
+    fn test_frontmatter_unicode_title_truncation() {
+        // Summary longer than 80 CJK chars — would panic with byte slicing
+        let long_summary = "漢字テスト".repeat(20); // 100 chars
+        let session = Session {
+            summary: Some(long_summary),
+            cwd: Some("/home/user/project".to_string()),
+            git_branch: Some("main".to_string()),
+            messages: vec![Message {
+                role: Role::User,
+                timestamp: Some("2026-03-12T10:30:00Z".to_string()),
+                content: vec![ContentBlock::Text("Hello".to_string())],
+            }],
+        };
+        let md = render_session(&session, "test-article", Path::new("/tmp/vault"));
+        assert!(md.starts_with("---\n"));
+        assert!(md.contains("title: \""));
+        // Title should be truncated to 80 chars, not panic
+        let title_line = md.lines().find(|l| l.starts_with("title:")).unwrap();
+        // Remove `title: "` prefix and `"` suffix
+        let title_val = &title_line[8..title_line.len() - 1];
+        assert_eq!(title_val.chars().count(), 80);
     }
 
     #[test]

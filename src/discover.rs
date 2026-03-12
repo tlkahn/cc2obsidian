@@ -130,8 +130,9 @@ fn extract_summary(path: &Path) -> Option<String> {
 fn truncate_summary(s: &str) -> String {
     // Take first line, max 80 chars
     let first_line = s.lines().next().unwrap_or(s);
-    if first_line.len() > 80 {
-        format!("{}...", &first_line[..77])
+    if first_line.chars().count() > 80 {
+        let truncated: String = first_line.chars().take(77).collect();
+        format!("{truncated}...")
     } else {
         first_line.to_string()
     }
@@ -186,7 +187,16 @@ mod tests {
     fn test_truncate_summary_long() {
         let long = "a".repeat(100);
         let result = truncate_summary(&long);
-        assert_eq!(result.len(), 80); // 77 + "..."
+        assert_eq!(result.chars().count(), 80); // 77 + "..."
+        assert!(result.ends_with("..."));
+    }
+
+    #[test]
+    fn test_truncate_summary_unicode() {
+        // 100 CJK chars — each is 3 bytes, would panic with byte slicing
+        let cjk = "社字的解释汉典释义辞海说文".repeat(10);
+        let result = truncate_summary(&cjk);
+        assert_eq!(result.chars().count(), 80); // 77 + "..."
         assert!(result.ends_with("..."));
     }
 
